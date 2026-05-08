@@ -1,19 +1,22 @@
 # Folio
 
-A GraphQL API for managing articles through an editorial publishing workflow — create drafts, iterate, publish.
+A GraphQL API for managing articles through an editorial publishing workflow. Create drafts, iterate, and publish. Built with Go, GraphQL, and PostgreSQL.
 
-Built with Go, GraphQL, and PostgreSQL. Runs entirely via Docker.
+![Go](https://img.shields.io/badge/Go-1.22-00ADD8?logo=go&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 ---
 
 ## Stack
 
-| Layer      | Technology                        |
-|------------|-----------------------------------|
-| Language   | Go 1.22                           |
-| API        | GraphQL (`graph-gophers/graphql-go`) |
-| Database   | PostgreSQL 16                     |
-| Container  | Docker + Docker Compose           |
+| Layer     | Technology                          |
+|-----------|-------------------------------------|
+| Language  | Go 1.22                             |
+| API       | GraphQL (`graph-gophers/graphql-go`) |
+| Database  | PostgreSQL 16                       |
+| Container | Docker + Docker Compose             |
 
 ---
 
@@ -25,10 +28,26 @@ cd folio
 docker compose up --build
 ```
 
-API: `http://localhost:8080/graphql`  
+API: `http://localhost:8080/graphql`
 Health: `http://localhost:8080/health`
 
-No Go installation required — the Dockerfile handles the build inside a `golang:1.22-alpine` container and produces a minimal Alpine runtime image.
+No Go installation required. The Dockerfile builds inside a `golang:1.22-alpine` container and produces a minimal Alpine runtime image.
+
+---
+
+## Demo
+
+**Create an article**
+
+![Create article](images/img1.png)
+
+**List all drafts**
+
+![List drafts](images/img2.png)
+
+**Publish an article** — status transitions from `DRAFT` to `PUBLISHED`, one-way
+
+![Publish article](images/img3.png)
 
 ---
 
@@ -108,7 +127,7 @@ query {
 }
 ```
 
-**Publish an article** (DRAFT → PUBLISHED, one-way)
+**Publish an article**
 ```graphql
 mutation {
   publishArticle(id: "your-uuid") {
@@ -172,8 +191,9 @@ folio/
 │   └── store/
 │       └── store.go         # All PostgreSQL queries
 ├── migrations/
-│   └── 001_init.sql         # Tables + trigger — applied automatically on startup
-├── Dockerfile               # Multi-stage: golang:1.22-alpine → alpine:3.19
+│   └── 001_init.sql         # Tables + trigger, applied automatically on startup
+├── images/                  # README screenshots
+├── Dockerfile               # Multi-stage: golang:1.22-alpine to alpine:3.19
 ├── docker-compose.yml       # App + PostgreSQL with healthcheck
 └── .env.example             # Environment variable reference
 ```
@@ -193,25 +213,25 @@ articles
   updated_at  TIMESTAMPTZ        auto-updated via trigger
 
 article_tags
-  article_id  UUID  →  articles.id  (CASCADE DELETE)
+  article_id  UUID  ->  articles.id  (CASCADE DELETE)
   tag         TEXT
   PRIMARY KEY (article_id, tag)
 ```
 
-Status is one-way: `DRAFT → PUBLISHED`. There is no unpublish — deliberate, to reflect standard editorial practice.
+Status is one-way: `DRAFT -> PUBLISHED`. There is no unpublish, which reflects standard editorial practice.
 
 ---
 
 ## Design decisions
 
-**Why `graph-gophers/graphql-go` over `gqlgen`?**  
+**Why `graph-gophers/graphql-go` over `gqlgen`?**
 `gqlgen` requires a code-generation step (`go generate`) which complicates Docker builds and local setup. `graph-gophers/graphql-go` is schema-first with zero codegen — the schema string is the source of truth and resolvers are plain Go structs. Simpler dependency graph, same expressiveness.
 
-**Why run migrations from the binary?**  
-For a service this size, a migration runner adds a dependency and a deployment step for no gain. The migration SQL uses `CREATE TABLE IF NOT EXISTS` and `CREATE OR REPLACE`, making it idempotent — safe to run on every startup.
+**Why run migrations from the binary?**
+For a service this size, a migration runner adds a dependency and a deployment step for no gain. The migration SQL uses `CREATE TABLE IF NOT EXISTS` and `CREATE OR REPLACE`, making it idempotent and safe to run on every startup.
 
-**Why a separate `article_tags` table over a PostgreSQL array?**  
-A junction table keeps tags first-class: they're indexable, filterable by SQL, and don't require array operator knowledge to query. The tradeoff is an extra round-trip per article fetch, acceptable at this scale.
+**Why a separate `article_tags` table over a PostgreSQL array?**
+A junction table keeps tags first-class: indexable, filterable by SQL, and straightforward to query without array operators. The tradeoff is an extra round-trip per article fetch, which is acceptable at this scale.
 
 ---
 
@@ -230,7 +250,13 @@ go run ./cmd/server
 
 ## Environment variables
 
-| Variable       | Default | Description                    |
-|----------------|---------|--------------------------------|
-| `DATABASE_URL` | —       | PostgreSQL DSN (required)      |
-| `PORT`         | `8080`  | Port the HTTP server binds to  |
+| Variable       | Default | Description                   |
+|----------------|---------|-------------------------------|
+| `DATABASE_URL` | —       | PostgreSQL DSN (required)     |
+| `PORT`         | `8080`  | Port the HTTP server binds to |
+
+---
+
+## License
+
+MIT
